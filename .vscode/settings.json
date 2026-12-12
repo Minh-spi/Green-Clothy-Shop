@@ -1,0 +1,31 @@
+{
+    "workbench.editorAssociations": {
+        "*.copilotmd": "vscode.markdown.preview.editor",
+        "*.pdf": "pdf.preview",
+        "*.parquet": "cweijan.parquetViewer",
+        "*.json": "default",
+        "*.geojson": "default",
+        "*.gpkg": "default",
+        "*.csv": "csv.editor",
+        "*.kmz": "default",
+        "file:/**/*.md": "vscode.markdown.editor",
+        "*.tsv": "duckdb.dataFileViewer",
+        "*.xlsx": "duckdb.dataFileViewer"
+    },
+    "sqltools.useNodeRuntime": true,
+    "sqltools.connections": [
+        {
+            "name": "DuckDB",
+            "accessMode": "Automatic",
+            "duckdbOptions": {
+                "enable_external_access": true,
+                "autoinstall_known_extensions": true,
+                "autoload_known_extensions": true,
+                "allow_community_extensions": true
+            },
+            "previewLimit": 50,
+            "driver": "DuckDB",
+            "database": "04.gold/green_shop.duckdb"
+        }
+    ]
+}

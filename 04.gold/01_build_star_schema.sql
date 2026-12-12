@@ -1,0 +1,65 @@
+
+-- ============================================
+-- GREEN SHOP: BUILD STAR SCHEMA
+-- Source: Silver Layer
+-- Engine: DuckDB
+-- ============================================
+
+-- 1. DIM_SEGMENTS
+CREATE OR REPLACE TABLE DIM_SEGMENTS AS
+SELECT DISTINCT
+    CAST("Mã Pkkh" AS VARCHAR) AS segment_id,
+    "Mô tả Phân Khúc Khách hàng" AS segment_description
+FROM read_parquet('03.silver/silver_data.parquet');
+
+
+-- 2. DIM_CATEGORIES
+CREATE OR REPLACE TABLE DIM_CATEGORIES AS
+SELECT DISTINCT
+    CAST("Mã nhóm hàng" AS VARCHAR) AS category_id,
+    "Tên nhóm hàng" AS category_name
+FROM read_parquet('03.silver/silver_data.parquet');
+
+
+-- 3. DIM_CUSTOMERS_PRIVATE
+CREATE OR REPLACE TABLE DIM_CUSTOMERS_PRIVATE AS
+SELECT DISTINCT
+    CAST("Mã khách hàng" AS VARCHAR) AS customer_id,
+    CAST("Mã Pkkh" AS VARCHAR) AS segment_id
+FROM read_parquet('03.silver/silver_data.parquet');
+
+
+-- 4. DIM_PRODUCTS
+CREATE OR REPLACE TABLE DIM_PRODUCTS AS
+SELECT DISTINCT
+    CAST("Mã mặt hàng" AS VARCHAR) AS product_id,
+    "Tên mặt hàng" AS product_name,
+    CAST("Mã nhóm hàng" AS VARCHAR) AS category_id
+FROM read_parquet('03.silver/silver_data.parquet');
+
+
+-- 5. FACT_ORDER_ITEMS
+CREATE OR REPLACE TABLE FACT_ORDER_ITEMS AS
+SELECT
+    CAST("Mã đơn hàng" AS VARCHAR) AS order_id,
+    CAST("Mã mặt hàng" AS VARCHAR) AS product_id,
+    CAST("SL" AS INTEGER) AS quantity,
+    CAST("Đơn Giá" AS DECIMAL(18, 2)) AS unit_price,
+    CAST("Giá nhập" AS DECIMAL(18, 2)) AS unit_cost
+FROM read_parquet('03.silver/silver_data.parquet');
+
+
+-- 6. FACT_ORDERS
+CREATE OR REPLACE TABLE FACT_ORDERS AS
+SELECT
+    CAST("Mã đơn hàng" AS VARCHAR) AS order_id,
+    CAST(MIN("Mã khách hàng") AS VARCHAR) AS customer_id,
+    MIN("Thời gian tạo đơn") AS order_datetime,
+
+    SUM("Thành tiền") AS order_revenue,
+    SUM("Tổng lợi nhuận") AS order_profit,
+    SUM("SL") AS order_units,
+    COUNT(DISTINCT "Mã mặt hàng") AS distinct_products
+
+FROM read_parquet('03.silver/silver_data.parquet')
+GROUP BY "Mã đơn hàng";
