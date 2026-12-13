@@ -1,4 +1,4 @@
-# 👕 Phân tích hiệu quả kinh doanh và hành vi khách hàng của cửa hàng thời trang Green Shop (DV-105)
+# 👕 Phân tích hiệu quả kinh doanh và hành vi khách hàng của cửa hàng thời trang Green Clothy Shop (DV-105)
 
 ## 📖 Mục lục
 
@@ -16,7 +16,7 @@
 
 ## 📖 1. Tổng quan dự án
 
-**Green Shop** là dự án phân tích dữ liệu bán lẻ & thương mại điện tử ngành thời trang (học phần Trực quan hóa dữ liệu – DV-105), sử dụng dữ liệu giao dịch thực tế trong giai đoạn **2022–2024**. Danh mục sản phẩm gồm 50 mặt hàng thuộc 10 nhóm hàng (từ Áo Khoác Nam, Áo Thun, Quần Thể Thao, Áo Polo, Quần Short Nam đến Phụ kiện và Đồ lót), phục vụ 9 phân khúc khách hàng (`A1–A3`, `B1–B3`, `C1–C3`).
+**Green Clothy Shop** là dự án phân tích dữ liệu bán lẻ & thương mại điện tử ngành thời trang (học phần Trực quan hóa dữ liệu – DV-105), sử dụng dữ liệu giao dịch thực tế trong giai đoạn **2022–2024**. Danh mục sản phẩm gồm 50 mặt hàng thuộc 10 nhóm hàng (từ Áo Khoác Nam, Áo Thun, Quần Thể Thao, Áo Polo, Quần Short Nam đến Phụ kiện và Đồ lót), phục vụ 9 phân khúc khách hàng (`A1–A3`, `B1–B3`, `C1–C3`).
 
 Bộ dữ liệu ghi nhận hoạt động từ năm 2022 đến hết năm 2024:
 
@@ -99,9 +99,9 @@ flowchart TD
     style Gold fill:#fff2cc,stroke:#bf9000,color:#1f1f1f
 ```
 
-- **Bronze (`02.bronze/`):** Đọc CSV nguồn (loại bỏ cột tên khách hàng từ sớm để bảo vệ PII), kiểm tra NULL, trùng lặp `(order_id, product_id)`, giá trị âm/bất thường và xuất `bronze_data.parquet` cùng `01_EDA_Report.xlsx`.
-- **Silver (`03.silver/`):** Xóa cột `Box` (thiếu 100% dữ liệu), ép kiểu `Thời gian tạo đơn` sang `datetime`, chuẩn hóa `Tháng` thành số nguyên `1–12`, giữ toàn bộ mã định danh ở dạng chuỗi và lưu `silver_data.parquet`.
-- **Gold (`04.gold/`):** Xây dựng Star Schema trên DuckDB gồm 4 bảng Dimension và 2 bảng Fact (chi tiết tại [04.gold/data\_model.md](https://www.google.com/search?q=04.gold%2Fdata_model.md)).
+- Bronze (02.bronze/): Khám phá dữ liệu nguồn bằng Jupyter Notebook, kiểm tra cấu trúc, kiểu dữ liệu và chất lượng dữ liệu ban đầu, sau đó lưu dữ liệu dưới định dạng Parquet.
+- Silver (03.silver/): Tự động đọc Bronze, loại bỏ các cột rỗng hoàn toàn, chuyển đổi thời gian, chuẩn hóa tháng, chuyển mã định danh sang kiểu chuỗi và loại bỏ cột tên khách hàng nhằm bảo vệ thông tin cá nhân (PII). Kết quả được lưu tại silver_data.parquet.
+- Gold (04.gold/): Sử dụng DuckDB và SQL để xây dựng Star Schema gồm 4 Dimension Tables và 2 Fact Tables, kiểm tra cấu trúc dữ liệu, thực hiện Quality Gate và chạy các module phân tích nghiệp vụ
 
 ### 3.2 Sơ đồ quan hệ thực thể (ERD)
 
@@ -164,21 +164,30 @@ Sau khi chuẩn hóa Star Schema, toàn bộ bước kiểm định dữ liệu 
 
 | Module SQL | Nội dung chính |
 |---|---|
-| [01\_build\_star\_schema.sql](https://www.google.com/search?q=04.gold%2F01_build_star_schema.sql) | Tạo 4 bảng Dimension và 2 bảng Fact từ `silver_data.parquet` |
-| [02\_data\_validation.sql](https://www.google.com/search?q=04.gold%2F02_data_validation.sql) | Kiểm tra row count, PK NULL/duplicate, FK orphan, grain Fact & đối soát Silver–Gold |
-| [03\_sales\_analytics.sql](https://www.google.com/search?q=04.gold%2F03_sales_analytics.sql) | KPI tổng quan, tăng trưởng MoM, hiệu suất theo thứ, phân khúc giá trị đơn |
-| [04\_customer\_analytics.sql](https://www.google.com/search?q=04.gold%2F04_customer_analytics.sql) | Tỷ lệ mua lại, tần suất mua hàng, hiệu suất theo phân khúc, Top 20 & Pareto khách hàng |
-| [05\_product\_analytics.sql](https://www.google.com/search?q=04.gold%2F05_product_analytics.sql) | Doanh thu, giá vốn, biên lợi nhuận ước tính theo nhóm hàng & SKU, Pareto sản phẩm |
-| [06\_seasonality\_analytics.sql](https://www.google.com/search?q=04.gold%2F06_seasonality_analytics.sql) | Xu hướng theo năm/tháng, tăng trưởng MoM & YoY cùng tháng, mùa vụ theo thứ & ngày |
-
+| [01_build_star_schema.sql](04.gold/01_build_star_schema.sql) | Xây dựng 4 Dimension Tables và 2 Fact Tables từ Silver Layer |
+| [02_data_validation.sql](04.gold/02_data_validation.sql) | Kiểm tra khóa chính, khóa ngoại, grain, NULL, trùng lặp và đối soát số liệu giữa Silver và Gold |
+| [03_sales_analytics.sql](04.gold/03_sales_analytics.sql) | Phân tích KPI kinh doanh, hiệu quả theo năm/tháng, tăng trưởng MoM, hiệu suất theo thứ và phân nhóm giá trị đơn hàng |
+| [04_customer_analytics.sql](04.gold/04_customer_analytics.sql) | Phân tích tỷ lệ mua lại, tần suất mua, hiệu quả theo phân khúc, Top khách hàng và Pareto doanh thu |
+| [05_product_analytics.sql](04.gold/05_product_analytics.sql) | Phân tích hiệu quả sản phẩm, nhóm hàng, doanh thu, lợi nhuận, giá vốn ước tính và mức độ đóng góp |
+| [06_seasonality_analytics.sql](04.gold/06_seasonality_analytics.sql) | Phân tích xu hướng năm/tháng, tăng trưởng MoM, YoY cùng tháng, mùa vụ theo tháng, thứ trong tuần và ngày trong tháng |
 ### 4.2 Nguyên tắc tính toán & Kiểm định chất lượng
 
-Hai bảng Fact được tách theo đúng grain để tránh sai số **double-count** khi tổng hợp:
+Hai bảng Fact được thiết kế theo hai mức grain khác nhau, giúp phân tích ở cấp đơn hàng và cấp sản phẩm mà không làm sai lệch các chỉ tiêu tổng hợp:
 
-- **`FACT_ORDERS` (1 dòng / đơn hàng):** Dùng để tính tổng doanh thu, tổng lợi nhuận, số đơn hàng, AOV, phân tích khách hàng và xu hướng thời gian.
-- **`FACT_ORDER_ITEMS` (1 dòng / cặp đơn hàng – sản phẩm):** Dùng để tính số lượng bán, doanh thu và biên lợi nhuận ở cấp độ sản phẩm / nhóm hàng (`quantity * unit_price`, `quantity * (unit_price - unit_cost)`).
-- **Kết quả kiểm định (`02_data_validation.sql`):** 0 khóa chính NULL, 0 khóa chính trùng, 0 bản ghi mồ côi ở tất cả 5 quan hệ FK, 0 cặp `(order_id, product_id)` trùng lặp, và các chỉ tiêu tổng (số dòng, số đơn, doanh thu, lợi nhuận, số lượng) khớp hoàn toàn giữa Silver và Gold.
+- **`FACT_ORDERS` (1 dòng / đơn hàng):** Lưu doanh thu, lợi nhuận và số lượng tổng hợp theo đơn hàng. Sử dụng để phân tích tổng doanh thu, tổng lợi nhuận, AOV, số đơn hàng, khách hàng và xu hướng kinh doanh theo thời gian.
+- **`FACT_ORDER_ITEMS` (1 dòng / cặp đơn hàng – sản phẩm):** Lưu số lượng, đơn giá, giá nhập, doanh thu dòng hàng (`line_revenue`) và lợi nhuận dòng hàng (`line_profit`). Sử dụng để phân tích hiệu quả theo SKU và nhóm hàng.
 
+**Nguyên tắc tính toán:**
+
+- Doanh thu cấp sản phẩm: `SUM(line_revenue)`.
+- Lợi nhuận cấp sản phẩm: `SUM(line_profit)`.
+- Doanh thu cấp đơn hàng: `SUM(order_revenue)`.
+- Lợi nhuận cấp đơn hàng: `SUM(order_profit)`.
+- Giá vốn ước tính: `SUM(quantity * unit_cost)`.
+
+`line_revenue` và `line_profit` được lấy trực tiếp từ dữ liệu nguồn, không tính lại bằng phép nhân số lượng với đơn giá hoặc chênh lệch giữa đơn giá và giá nhập.
+
+**Kiểm định chất lượng:** Quality Gate kiểm tra khóa chính, khóa ghép, khóa ngoại, tính nhất quán thông tin đơn hàng, các chỉ tiêu NULL và đối soát số dòng, số đơn, doanh thu, lợi nhuận, số lượng giữa Silver và hai Fact Tables.
 ### 4.3 Một số truy vấn tiêu biểu
 
 **KPI tổng quan cấp đơn hàng (`03_sales_analytics.sql`):**
@@ -243,7 +252,7 @@ ORDER BY
 WITH product_revenue AS (
     SELECT
         product_id,
-        SUM(quantity * unit_price) AS total_revenue
+        SUM(line_revenue) AS total_revenue
     FROM FACT_ORDER_ITEMS
     GROUP BY product_id
 )
@@ -252,14 +261,21 @@ SELECT
     p.product_name,
     c.category_name,
     pr.total_revenue,
-    pr.total_revenue * 100.0 / SUM(pr.total_revenue) OVER () AS revenue_share,
+
+    pr.total_revenue * 100.0
+        / SUM(pr.total_revenue) OVER () AS revenue_share,
+
     SUM(pr.total_revenue) OVER (
         ORDER BY pr.total_revenue DESC
         ROWS BETWEEN UNBOUNDED PRECEDING AND CURRENT ROW
-    ) * 100.0 / SUM(pr.total_revenue) OVER () AS cumulative_revenue_share
+    ) * 100.0
+        / SUM(pr.total_revenue) OVER () AS cumulative_revenue_share
+
 FROM product_revenue pr
-JOIN DIM_PRODUCTS p ON pr.product_id = p.product_id
-JOIN DIM_CATEGORIES c ON p.category_id = c.category_id
+JOIN DIM_PRODUCTS p
+    ON pr.product_id = p.product_id
+JOIN DIM_CATEGORIES c
+    ON p.category_id = c.category_id
 ORDER BY pr.total_revenue DESC;
 ```
 
@@ -305,35 +321,116 @@ ORDER BY pr.total_revenue DESC;
 
 ---
 
-## 📊 7. Hệ thống dashboard phân tích
+## 
+## 7. Hệ thống Dashboard phân tích
 
-Workbook Tableau được lưu tại [dashboards/\[25-26\_I\] - \[DV-105\] - BaoCaoTongKet.twbx](https://www.google.com/search?q=dashboards%2F%255B25-26_I%255D%2520-%2520%255BDV-105%255D%2520-%2520BaoCaoTongKet.twbx) với 4 nhóm dashboard:
+Dự án xây dựng hệ thống gồm **7 dashboard trên Tableau Public**, tập trung phân tích hiệu quả kinh doanh bán lẻ trên các khía cạnh: doanh thu, lợi nhuận, sản phẩm, khách hàng và tính mùa vụ.
 
-### Dashboard 1 — Sales Overview (Tổng quan kinh doanh)
-> *[CHÈN ẢNH PREVIEW DASHBOARD 1 TẠI ĐÂY]*
+**Công cụ:** Tableau Public
 
-- **Tác dụng:** Theo dõi sức khỏe kinh doanh tổng thể qua 6 KPI cốt lõi (Total Revenue, Total Profit, Total Orders, Units Sold, AOV, Profit Margin), xu hướng theo thời gian, hiệu suất theo nhóm hàng và phân phối giá trị đơn hàng.
-- **Link Tableau Public:** `[CHÈN LINK TẠI ĐÂY]`
+**Thời gian dữ liệu:** 2022–2024 (tùy phạm vi hiển thị của từng dashboard).
 
-### Dashboard 2 — Customer Analytics (Phân tích khách hàng)
-> *[CHÈN ẢNH PREVIEW DASHBOARD 2 TẠI ĐÂY]*
+**[Xem toàn bộ Dashboard trên Tableau Public](https://public.tableau.com/views/25-26_I-DV-105-BaoCaoTongKet_17971486635880/Overview?:language=en-US&:sid=&:redirect=auth&:display_count=n&:origin=viz_share_link)
 
-- **Tác dụng:** Đánh giá cơ cấu 9 phân khúc khách hàng, so sánh nhóm mua một lần với khách quay lại, phân phối tần suất mua hàng và mức độ đóng góp doanh thu theo khách hàng.
-- **Link Tableau Public:** `[CHÈN LINK TẠI ĐÂY]`
+### 7.1. Sales Overview – Tổng quan kinh doanh
 
-### Dashboard 3 — Product Analytics (Phân tích sản phẩm)
-> *[CHÈN ẢNH PREVIEW DASHBOARD 3 TẠI ĐÂY]*
+Dashboard cung cấp góc nhìn tổng thể về tình hình kinh doanh, giúp theo dõi các chỉ số chính và đánh giá cơ cấu doanh thu.
 
-- **Tác dụng:** Phân tích Pareto 80/20 lợi nhuận theo nhóm hàng, ma trận tương quan Doanh thu – Lợi nhuận, phân bố lợi nhuận theo khoảng giá, Treemap tỷ trọng sản phẩm và ma trận mua kèm (Market Basket).
-- **Link Tableau Public:** `[CHÈN LINK TẠI ĐÂY]`
+**Các nội dung phân tích:**
+- **KPI tổng quan:** Tổng doanh thu, tổng lợi nhuận, số lượng khách hàng và tổng số đơn hàng.
+- **Doanh thu và lợi nhuận theo thời gian:** Theo dõi biến động hai chỉ số qua các giai đoạn.
+- **Cơ cấu doanh thu theo phân khúc khách hàng:** So sánh mức đóng góp doanh thu giữa các phân khúc.
+- **Cơ cấu doanh thu theo nhóm hàng:** Xác định nhóm hàng có đóng góp lớn trong tổng doanh thu.
+- **Cơ cấu doanh thu theo mặt hàng:** Phân tích mức đóng góp của từng sản phẩm.
 
-### Dashboard 4 — Sales Seasonality (Phân tích mùa vụ)
-> *[CHÈN ẢNH PREVIEW DASHBOARD 4 TẠI ĐÂY]*
+**Bộ lọc:** Năm, tháng, phân khúc khách hàng và nhóm hàng.
 
-- **Tác dụng:** Nhận diện đỉnh/đáy doanh thu theo tháng, tăng trưởng MoM, so sánh cùng tháng giữa các năm (YoY), hiệu suất theo thứ trong tuần và khung giờ trong ngày.
-- **Link Tableau Public:** `[CHÈN LINK TẠI ĐÂY]`
+### 7.2. Product Analytic – Phân tích hiệu quả sản phẩm (Product1)
 
----
+Dashboard tập trung đánh giá hiệu quả kinh doanh của sản phẩm thông qua mối quan hệ giữa doanh thu, lợi nhuận và cơ cấu đóng góp.
+
+**Các chỉ số tổng quan:**
+- Tổng doanh thu.
+- Tổng lợi nhuận.
+- Tổng số đơn hàng.
+- Tỷ suất lợi nhuận.
+
+**Các nội dung phân tích:**
+- **Scatter Plot:** Thể hiện mối quan hệ giữa doanh thu và lợi nhuận, hỗ trợ nhận diện nhóm hoặc mặt hàng có hiệu quả kinh doanh nổi bật.
+- **Price Range Histogram:** Phân tích phân bố doanh thu theo các khoảng đơn giá.
+- **Pareto Analysis:** Đánh giá mức đóng góp của các nhóm hàng và tỷ trọng lũy kế, hỗ trợ nhận diện những nhóm hàng đóng góp chính.
+
+**Bộ lọc:** Thời gian đặt hàng, nhóm/mặt hàng và đơn giá.
+
+### 7.3. Product Analytic – Cơ cấu và xu hướng nhóm hàng (Product2)
+
+Dashboard tập trung phân tích cơ cấu doanh thu giữa các nhóm hàng và sự thay đổi hiệu quả kinh doanh theo thời gian.
+
+**Các nội dung phân tích:**
+- **Treemap:** Trực quan hóa tỷ trọng đóng góp của từng nhóm hàng trong tổng doanh thu.
+- **Xu hướng doanh thu theo thời gian:** Theo dõi biến động doanh thu của các nhóm hàng hoặc mặt hàng qua các giai đoạn.
+- **So sánh nhóm hàng:** Hỗ trợ nhận diện nhóm hàng có đóng góp nổi bật và sự khác biệt trong cơ cấu kinh doanh.
+
+Dashboard cho phép thay đổi chỉ số phân tích giữa doanh thu và lợi nhuận để quan sát hiệu quả theo nhiều góc độ.
+
+**Bộ lọc:** Năm, quý, phân khúc khách hàng, đơn giá và nhóm/mặt hàng.
+
+### 7.4. Customer Profile – Phân tích khách hàng
+
+Dashboard cung cấp góc nhìn về quy mô, hành vi mua sắm, mức độ đóng góp và giá trị khách hàng.
+
+**Các chỉ số tổng quan:**
+- Số lượng khách hàng.
+- Tổng số phân khúc khách hàng.
+- Số đơn hàng trung bình trên mỗi khách hàng.
+- Tổng chi tiêu trung bình trên mỗi khách hàng.
+
+**Các nội dung phân tích:**
+- **Đóng góp doanh thu theo phân khúc:** So sánh doanh thu và tỷ trọng đóng góp của từng phân khúc khách hàng.
+- **Mức độ đa dạng sản phẩm:** Phân tích số lượng sản phẩm khách hàng mua theo từng phân khúc.
+- **Xu hướng tăng trưởng khách hàng:** Theo dõi sự thay đổi số lượng khách hàng qua các giai đoạn.
+- **Tần suất mua hàng:** Phân tích mức độ thường xuyên trong hành vi mua sắm.
+- **Tình trạng tương tác:** Quan sát tình trạng hoạt động của khách hàng.
+- **Phân khúc giá trị khách hàng (RFM):** Phân loại khách hàng thành các nhóm giá trị như VIP Kim Cương, Khách Hàng Thân Thiết, Chi Tiêu Mạnh, Khách Tiềm Năng và Nguy Cơ Rời Bỏ.
+
+**Bộ lọc:** Phân khúc khách hàng, năm và tháng.
+
+### 7.5. Product Analytic – Phân tích mua kèm (Product3)
+
+Dashboard hỗ trợ phân tích mối liên hệ giữa các mặt hàng được mua trong cùng một đơn hàng, từ đó tìm ra cơ hội bán chéo (Cross-selling).
+
+**Các nội dung phân tích:**
+- **Lựa chọn nhóm hàng:** Cho phép chọn Nhóm hàng 1 và Nhóm hàng 2 để thực hiện so sánh.
+- **Heat Map:** Xây dựng ma trận thể hiện số đơn hàng có chứa đồng thời các mặt hàng thuộc hai nhóm hàng được lựa chọn.
+- **Top sản phẩm nên mời chào:** Xếp hạng các mặt hàng theo tỷ lệ mua chung nhằm gợi ý những sản phẩm có tiềm năng bán kèm.
+- **Mặt hàng hiển thị:** Cho phép xác định mặt hàng cụ thể được sử dụng trong quá trình phân tích.
+
+Kết quả phản ánh mối liên hệ mua chung giữa các mặt hàng, có thể được sử dụng làm cơ sở tham khảo khi xây dựng chiến lược bán chéo.
+
+### 7.6. Sales Seasonality 1 – Phân tích mùa vụ kinh doanh (Seasonality1)
+
+Dashboard phân tích biến động doanh thu theo tháng, năm và ca làm việc nhằm nhận diện các giai đoạn có hoạt động kinh doanh nổi bật.
+
+**Các nội dung phân tích:**
+- **Tổng doanh thu theo tháng:** So sánh doanh thu giữa 12 tháng trong năm.
+- **Doanh thu trung bình theo ca:** Đánh giá mức doanh thu trung bình giữa các ca làm việc.
+- **Doanh thu và lợi nhuận theo tháng:** Theo dõi sự biến động của hai chỉ số theo từng tháng.
+- **Doanh thu từng tháng qua các năm:** Sử dụng bảng đối chiếu tháng và năm để so sánh hiệu quả kinh doanh.
+- **Cơ cấu doanh thu qua các năm:** Quan sát tỷ trọng đóng góp doanh thu giữa các năm.
+
+**Bộ lọc:** Ca làm việc, phân khúc khách hàng, tháng, mặt hàng và nhóm hàng.
+
+### 7.7. Sales Seasonality 2 – Phân tích thời điểm mua hàng (Seasonality2)
+
+Dashboard đi sâu vào hành vi mua sắm theo ngày trong tuần, khung giờ và từng nhóm hàng theo tháng.
+
+**Các nội dung phân tích:**
+- **Doanh thu trung bình theo ngày trong tuần:** So sánh mức doanh thu trung bình từ thứ Hai đến Chủ nhật.
+- **Doanh thu theo khung giờ:** Phân tích doanh thu theo các khung giờ trong ngày và ngày trong tuần.
+- **Doanh thu trung bình của từng nhóm hàng theo tháng:** Sử dụng biểu đồ phân tách theo nhóm hàng để theo dõi sự thay đổi doanh thu qua 12 tháng.
+
+**Bộ lọc:** Ca làm việc, phân khúc khách hàng, tháng, mặt hàng và nhóm hàng.
+
 
 ## 📈 8. Đề xuất kinh doanh
 
@@ -352,36 +449,20 @@ Workbook Tableau được lưu tại [dashboards/\[25-26\_I\] - \[DV-105\] - Bao
 ---
 
 
-## 🤗 9. Bài học, kỹ năng & Hướng dẫn tái chạy
+## 🤗 9. Bài học
 
 ### 9.1 Kỹ năng & Kinh nghiệm rút ra
 - **Data Engineering & Modeling:** Áp dụng kiến trúc Medallion (`Raw → Bronze → Silver → Gold`), thiết kế Star Schema với 2 mức grain (`FACT_ORDERS`, `FACT_ORDER_ITEMS`) để tránh double-count và bảo vệ thông tin cá nhân (PII).
 - **Data Quality & SQL Analytics (DuckDB):** Viết pipeline SQL kiểm tra toàn vẹn PK/FK, orphan records, đối soát số liệu giữa Silver và Gold, cũng như sử dụng CTE, `LAG()`, `RANK()` và window functions để tính MoM, YoY và Pareto.
 - **Business & Data Storytelling:** Chuyển hóa số liệu thô (1,51 triệu dòng) thành insight định lượng và đề xuất hành động cụ thể về retention, bundling và vận hành theo mùa vụ.
 
-### 9.2 Công nghệ & Cấu trúc Repository
+### 9.2 Công cụ sử dụng
+- **Data Processing:** Python, Pandas, PyArrow, Jupyter Notebook.
+- **Data Storage:** Parquet, DuckDB.
+- **Data Modeling & Analytics:** SQL, Star Schema, Medallion Architecture, Data Quality Gate.
+- **Data Visualization:** Tableau.
+- **Pipeline Orchestration:** Python (`run_pipeline.py`, `run_sql.py`).
+- **Version Control:** Git, GitHub.
 
-- **Công nghệ:** Python (Pandas, PyArrow, Matplotlib, Seaborn), DuckDB, SQL, Jupyter Notebook, Tableau, Git LFS.
-- **Cấu trúc thư mục thực tế:**
-
-```text
-Green-Shop-Clothes/
-├── 01.raw/                     # Dữ liệu CSV gốc (Git LFS)
-├── 02.bronze/                  # 01_EDA.ipynb, 01_EDA_Report.xlsx, bronze_data.parquet
-├── 03.silver/                  # 02_Cleaning.ipynb, silver_data.parquet
-├── 04.gold/                    # 01–06 SQL scripts, data_model.md, green_shop.duckdb
-├── dashboards/                 # Tableau Workbook (.twbx)
-├── template/                   # Template đầu vào & phân khúc
-├── Market_Basket_Analysis.xlsx # Kết quả phân tích giỏ hàng
-├── Matrix_Tong_Hop_Full.xlsx   # Ma trận tổng hợp sản phẩm mua kèm
-├── Báo cáo DV105 - Google Tài liệu.pdf
-├── run_sql.py                  # Script chạy toàn bộ SQL Gold layer
-├── check_database.py           # Script kiểm tra số bảng và số dòng DuckDB
-├── requirements.txt
-└── README.md
-```
-
-
----
 
 **Tác giả:** Minh · [GitHub](https://www.google.com/search?q=https%3A%2F%2Fgithub.com%2FMinh-spi) · [LinkedIn](https://www.google.com/search?q=https%3A%2F%2Flinkedin.com%2Fin%2Fminh-nguyenvan%2F)
