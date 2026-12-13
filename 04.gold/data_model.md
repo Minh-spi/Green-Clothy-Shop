@@ -1,8 +1,9 @@
+
 # Green Shop – Tài liệu mô hình dữ liệu Gold Layer
 
 ## 1. Tổng quan
 
-Gold Layer được thiết kế theo mô hình **Star Schema**, phục vụ các nhu cầu phân tích hiệu quả kinh doanh, khách hàng, sản phẩm và xu hướng doanh thu.
+Gold Layer được thiết kế theo mô hình Star Schema, phục vụ phân tích hiệu quả kinh doanh, khách hàng, sản phẩm và xu hướng doanh thu.
 
 Mô hình gồm:
 - 4 Dimension Tables.
@@ -46,18 +47,20 @@ erDiagram
         VARCHAR order_id PK
         VARCHAR customer_id FK
         TIMESTAMP order_datetime
-        HUGEINT order_revenue
-        HUGEINT order_profit
-        HUGEINT order_units
+        DECIMAL order_revenue
+        DECIMAL order_profit
+        BIGINT order_units
         BIGINT distinct_products
     }
 
     FACT_ORDER_ITEMS {
         VARCHAR order_id PK
         VARCHAR product_id PK
-        INTEGER quantity
+        BIGINT quantity
         DECIMAL unit_price
         DECIMAL unit_cost
+        DECIMAL line_revenue
+        DECIMAL line_profit
     }
 ```
 
@@ -67,8 +70,6 @@ erDiagram
 
 #### DIM_SEGMENTS
 
-Lưu trữ thông tin phân khúc khách hàng.
-
 | Cột | Kiểu dữ liệu | Mô tả |
 |---|---|---|
 | `segment_id` | VARCHAR | Khóa chính, mã phân khúc |
@@ -76,7 +77,7 @@ Lưu trữ thông tin phân khúc khách hàng.
 
 #### DIM_CUSTOMERS_PRIVATE
 
-Lưu trữ mã khách hàng và phân khúc tương ứng. Không lưu tên khách hàng nhằm bảo vệ thông tin cá nhân.
+Không lưu tên khách hàng nhằm bảo vệ thông tin cá nhân.
 
 | Cột | Kiểu dữ liệu | Mô tả |
 |---|---|---|
@@ -85,16 +86,12 @@ Lưu trữ mã khách hàng và phân khúc tương ứng. Không lưu tên khá
 
 #### DIM_CATEGORIES
 
-Lưu trữ danh mục nhóm hàng.
-
 | Cột | Kiểu dữ liệu | Mô tả |
 |---|---|---|
 | `category_id` | VARCHAR | Khóa chính, mã nhóm hàng |
 | `category_name` | VARCHAR | Tên nhóm hàng |
 
 #### DIM_PRODUCTS
-
-Lưu trữ thông tin sản phẩm và nhóm hàng tương ứng.
 
 | Cột | Kiểu dữ liệu | Mô tả |
 |---|---|---|
@@ -108,101 +105,99 @@ Lưu trữ thông tin sản phẩm và nhóm hàng tương ứng.
 
 **Grain:** Một dòng đại diện cho một đơn hàng.
 
-Lưu trữ các chỉ số tổng hợp ở cấp độ đơn hàng.
-
 | Cột | Kiểu dữ liệu | Mô tả |
 |---|---|---|
-| `order_id` | VARCHAR | Khóa chính, mã đơn hàng |
+| `order_id` | VARCHAR | Khóa chính |
 | `customer_id` | VARCHAR | Khóa ngoại tham chiếu `DIM_CUSTOMERS_PRIVATE` |
 | `order_datetime` | TIMESTAMP | Thời gian tạo đơn |
-| `order_revenue` | HUGEINT | Tổng doanh thu đơn hàng |
-| `order_profit` | HUGEINT | Tổng lợi nhuận đơn hàng |
-| `order_units` | HUGEINT | Tổng số lượng sản phẩm trong đơn |
+| `order_revenue` | DECIMAL(18,2) | Tổng doanh thu đơn hàng |
+| `order_profit` | DECIMAL(18,2) | Tổng lợi nhuận đơn hàng |
+| `order_units` | BIGINT | Tổng số lượng sản phẩm |
 | `distinct_products` | BIGINT | Số sản phẩm khác nhau trong đơn |
 
 #### FACT_ORDER_ITEMS
 
 **Grain:** Một dòng đại diện cho một cặp đơn hàng – sản phẩm.
 
-Lưu trữ thông tin chi tiết từng sản phẩm trong đơn hàng.
-
 | Cột | Kiểu dữ liệu | Mô tả |
 |---|---|---|
-| `order_id` | VARCHAR | Mã đơn hàng, thành phần khóa chính ghép |
-| `product_id` | VARCHAR | Mã sản phẩm, thành phần khóa chính ghép |
-| `quantity` | INTEGER | Số lượng sản phẩm |
+| `order_id` | VARCHAR | Thành phần khóa chính ghép |
+| `product_id` | VARCHAR | Thành phần khóa chính ghép |
+| `quantity` | BIGINT | Số lượng sản phẩm |
 | `unit_price` | DECIMAL(18,2) | Đơn giá bán |
-| `unit_cost` | DECIMAL(18,2) | Giá vốn đơn vị |
+| `unit_cost` | DECIMAL(18,2) | Giá nhập đơn vị |
+| `line_revenue` | DECIMAL(18,2) | Doanh thu dòng hàng lấy từ nguồn |
+| `line_profit` | DECIMAL(18,2) | Lợi nhuận dòng hàng lấy từ nguồn |
 
 **Composite Primary Key:** (`order_id`, `product_id`).
 
 ## 4. Quan hệ giữa các bảng
 
-| Bảng cha | Bảng con | Quan hệ | Ý nghĩa |
-|---|---|---|---|
-| `DIM_SEGMENTS` | `DIM_CUSTOMERS_PRIVATE` | 1:N | Một phân khúc có thể gồm nhiều khách hàng |
-| `DIM_CUSTOMERS_PRIVATE` | `FACT_ORDERS` | 1:N | Một khách hàng có thể phát sinh nhiều đơn hàng |
-| `FACT_ORDERS` | `FACT_ORDER_ITEMS` | 1:N | Một đơn hàng có thể chứa nhiều sản phẩm |
-| `DIM_PRODUCTS` | `FACT_ORDER_ITEMS` | 1:N | Một sản phẩm có thể xuất hiện trong nhiều đơn hàng |
-| `DIM_CATEGORIES` | `DIM_PRODUCTS` | 1:N | Một nhóm hàng có thể chứa nhiều sản phẩm |
+| Bảng cha | Bảng con | Quan hệ |
+|---|---|---|
+| `DIM_SEGMENTS` | `DIM_CUSTOMERS_PRIVATE` | 1:N |
+| `DIM_CUSTOMERS_PRIVATE` | `FACT_ORDERS` | 1:N |
+| `FACT_ORDERS` | `FACT_ORDER_ITEMS` | 1:N |
+| `DIM_PRODUCTS` | `FACT_ORDER_ITEMS` | 1:N |
+| `DIM_CATEGORIES` | `DIM_PRODUCTS` | 1:N |
 
-## 5. Các chỉ số phân tích
+## 5. Quy ước tính toán chỉ tiêu
 
-### Chỉ số cấp đơn hàng
+### Cấp đơn hàng
 
 Nguồn: `FACT_ORDERS`.
 
-| Chỉ số | Công thức |
+| Chỉ tiêu | Công thức |
 |---|---|
 | Tổng doanh thu | `SUM(order_revenue)` |
 | Tổng lợi nhuận | `SUM(order_profit)` |
 | Tổng đơn hàng | `COUNT(order_id)` |
 | Tổng số lượng bán | `SUM(order_units)` |
 | Giá trị đơn hàng trung bình | `AVG(order_revenue)` |
-| Biên lợi nhuận tổng thể | `SUM(order_profit) / SUM(order_revenue)` |
+| Biên lợi nhuận | `SUM(order_profit) / SUM(order_revenue)` |
 
-### Chỉ số cấp sản phẩm
+### Cấp sản phẩm
 
 Nguồn: `FACT_ORDER_ITEMS`.
 
-| Chỉ số | Công thức |
+| Chỉ tiêu | Công thức |
 |---|---|
-| Doanh thu sản phẩm | `SUM(quantity * unit_price)` |
-| Tổng giá vốn | `SUM(quantity * unit_cost)` |
-| Lợi nhuận sản phẩm ước tính | `SUM(quantity * (unit_price - unit_cost))` |
-| Biên lợi nhuận sản phẩm ước tính | `Lợi nhuận sản phẩm / Doanh thu sản phẩm` |
+| Doanh thu | `SUM(line_revenue)` |
+| Lợi nhuận | `SUM(line_profit)` |
+| Tổng giá vốn ước tính | `SUM(quantity * unit_cost)` |
+| Biên lợi nhuận | `SUM(line_profit) / SUM(line_revenue)` |
 
-**Lưu ý:** Doanh thu và lợi nhuận cấp đơn hàng được lấy từ các chỉ số giao dịch đã tổng hợp. Lợi nhuận cấp sản phẩm được tính từ số lượng, đơn giá bán và giá vốn. Hai cấp độ được đối soát tổng hợp trong quá trình kiểm tra dữ liệu.
+**Lưu ý thiết kế:**
 
-## 6. Kiểm tra chất lượng dữ liệu
+- `line_revenue` và `line_profit` được lấy trực tiếp từ dữ liệu nguồn, không tính lại bằng số lượng nhân đơn giá.
+- `FACT_ORDERS` được tổng hợp từ cùng hai chỉ tiêu này để bảo đảm khả năng đối soát giữa hai Fact Tables.
+- `SUM(quantity * unit_cost)` là giá vốn ước tính theo đơn giá nhập, không thay thế chỉ tiêu lợi nhuận nguồn.
+- `average_row_margin` là trung bình không trọng số của biên lợi nhuận từng dòng, không đồng nghĩa với biên lợi nhuận tổng thể.
 
-Mô hình được kiểm tra bằng các truy vấn SQL:
+## 6. Kiểm soát chất lượng dữ liệu
 
-- Kiểm tra NULL và trùng lặp khóa chính.
-- Kiểm tra tính toàn vẹn khóa ngoại.
-- Kiểm tra bản ghi mồ côi (orphan records).
-- Kiểm tra trùng lặp tổ hợp đơn hàng – sản phẩm.
-- Kiểm tra tính nhất quán khách hàng trong mỗi đơn hàng.
-- Kiểm tra tính nhất quán thời gian tạo đơn.
-- Đối soát dữ liệu Silver và Gold.
+Các kiểm tra được thực hiện trong `02_data_validation.sql` và `run_sql.py`:
 
-### Kết quả kiểm tra
+- NULL và trùng khóa chính.
+- Trùng khóa ghép đơn hàng – sản phẩm.
+- Tính toàn vẹn khóa ngoại.
+- Tính nhất quán khách hàng và thời gian trong từng đơn hàng.
+- NULL ở các chỉ tiêu quan trọng.
+- Đối soát số dòng và số đơn giữa Silver và Gold.
+- Đối soát doanh thu, lợi nhuận và số lượng giữa nguồn, `FACT_ORDER_ITEMS` và `FACT_ORDERS`.
+- Kiểm tra kiểu dữ liệu theo quy ước mô hình.
 
-| Hạng mục | Kết quả |
-|---|---|
-| NULL ở khóa chính | 0 |
-| Trùng khóa chính | 0 |
-| Bản ghi mồ côi | 0 |
-| Trùng cặp đơn hàng – sản phẩm | 0 |
-| Đối soát Silver – Gold | Khớp |
+Kết quả được phân loại `PASS` hoặc `FAIL`. Pipeline chỉ được xem là hoàn tất khi tất cả kiểm tra bắt buộc đều đạt.
 
 ## 7. Các quyết định thiết kế
 
-- Loại bỏ tên khách hàng khỏi mô hình dữ liệu nhằm bảo vệ thông tin cá nhân.
-- Lưu các mã định danh ở kiểu `VARCHAR` để giữ nguyên định dạng.
-- Tách `FACT_ORDERS` và `FACT_ORDER_ITEMS` để phục vụ phân tích ở hai cấp độ đơn hàng và sản phẩm.
-- Sử dụng khóa chính ghép (`order_id`, `product_id`) cho bảng chi tiết đơn hàng.
-- Không tạo Dimension ngày hoặc giờ riêng vì nhu cầu phân tích hiện tại có thể sử dụng trực tiếp `order_datetime`.
+- Loại bỏ tên khách hàng khỏi mô hình dữ liệu.
+- Lưu mã định danh ở kiểu `VARCHAR`.
+- Sử dụng `DECIMAL(18,2)` cho các chỉ tiêu tiền tệ.
+- Sử dụng `BIGINT` cho các chỉ tiêu số lượng.
+- Tách Fact Tables theo hai grain: đơn hàng và dòng sản phẩm.
+- Sử dụng khóa ghép (`order_id`, `product_id`) cho `FACT_ORDER_ITEMS`.
+- Chưa bổ sung Dimension ngày; sử dụng trực tiếp `order_datetime`.
 
 ## 8. Thông tin database
 

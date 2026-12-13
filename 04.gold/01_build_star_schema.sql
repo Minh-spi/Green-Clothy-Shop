@@ -5,6 +5,7 @@
 -- Engine: DuckDB
 -- ============================================
 
+
 -- 1. DIM_SEGMENTS
 CREATE OR REPLACE TABLE DIM_SEGMENTS AS
 SELECT DISTINCT
@@ -22,6 +23,7 @@ FROM read_parquet('03.silver/silver_data.parquet');
 
 
 -- 3. DIM_CUSTOMERS_PRIVATE
+-- Không lưu tên khách hàng nhằm bảo vệ thông tin cá nhân.
 CREATE OR REPLACE TABLE DIM_CUSTOMERS_PRIVATE AS
 SELECT DISTINCT
     CAST("Mã khách hàng" AS VARCHAR) AS customer_id,
@@ -39,27 +41,67 @@ FROM read_parquet('03.silver/silver_data.parquet');
 
 
 -- 5. FACT_ORDER_ITEMS
+-- Grain: một dòng cho một cặp đơn hàng - sản phẩm.
+-- Revenue và profit lấy trực tiếp từ dữ liệu nguồn.
 CREATE OR REPLACE TABLE FACT_ORDER_ITEMS AS
 SELECT
     CAST("Mã đơn hàng" AS VARCHAR) AS order_id,
     CAST("Mã mặt hàng" AS VARCHAR) AS product_id,
-    CAST("SL" AS INTEGER) AS quantity,
+
+    CAST("SL" AS BIGINT) AS quantity,
+
     CAST("Đơn Giá" AS DECIMAL(18, 2)) AS unit_price,
-    CAST("Giá nhập" AS DECIMAL(18, 2)) AS unit_cost
+    CAST("Giá nhập" AS DECIMAL(18, 2)) AS unit_cost,
+
+    CAST("Thành tiền" AS DECIMAL(18, 2)) AS line_revenue,
+    CAST("Tổng lợi nhuận" AS DECIMAL(18, 2)) AS line_profit
+
 FROM read_parquet('03.silver/silver_data.parquet');
 
 
 -- 6. FACT_ORDERS
+-- Grain: một dòng cho một đơn hàng.
+-- Aggregate từ các chỉ tiêu cùng nguồn với FACT_ORDER_ITEMS.
 CREATE OR REPLACE TABLE FACT_ORDERS AS
+WITH order_header AS (
+    SELECT
+        CAST("Mã đơn hàng" AS VARCHAR) AS order_id,
+        CAST(MIN("Mã khách hàng") AS VARCHAR) AS customer_id,
+        CAST(MIN("Thời gian tạo đơn") AS TIMESTAMP) AS order_datetime
+
+    FROM read_parquet('03.silver/silver_data.parquet')
+    GROUP BY "Mã đơn hàng"
+),
+
+order_metrics AS (
+    SELECT
+        order_id,
+
+        CAST(SUM(line_revenue) AS DECIMAL(18, 2))
+            AS order_revenue,
+
+        CAST(SUM(line_profit) AS DECIMAL(18, 2))
+            AS order_profit,
+
+        CAST(SUM(quantity) AS BIGINT)
+            AS order_units,
+
+        CAST(COUNT(DISTINCT product_id) AS BIGINT)
+            AS distinct_products
+
+    FROM FACT_ORDER_ITEMS
+    GROUP BY order_id
+)
+
 SELECT
-    CAST("Mã đơn hàng" AS VARCHAR) AS order_id,
-    CAST(MIN("Mã khách hàng") AS VARCHAR) AS customer_id,
-    MIN("Thời gian tạo đơn") AS order_datetime,
+    h.order_id,
+    h.customer_id,
+    h.order_datetime,
+    m.order_revenue,
+    m.order_profit,
+    m.order_units,
+    m.distinct_products
 
-    SUM("Thành tiền") AS order_revenue,
-    SUM("Tổng lợi nhuận") AS order_profit,
-    SUM("SL") AS order_units,
-    COUNT(DISTINCT "Mã mặt hàng") AS distinct_products
-
-FROM read_parquet('03.silver/silver_data.parquet')
-GROUP BY "Mã đơn hàng";
+FROM order_header h
+JOIN order_metrics m
+    ON h.order_id = m.order_id;

@@ -10,7 +10,8 @@
         "*.kmz": "default",
         "file:/**/*.md": "vscode.markdown.editor",
         "*.tsv": "duckdb.dataFileViewer",
-        "*.xlsx": "duckdb.dataFileViewer"
+        "*.xlsx": "duckdb.dataFileViewer",
+        "*.duckdb": "dbcode.dataFileViewer"
     },
     "sqltools.useNodeRuntime": true,
     "sqltools.connections": [
